@@ -1,6 +1,10 @@
-# pes_ihk_fetch.py
 # Fetch + parse IHK Prüfungsstatistik (pes.ihk.de) for termin/beruf and 3 PMs
 # Output format: list of 3 dicts (pm1, pm2, pm3) with totals, notes, AP1/AP2.
+#
+# Request URL parameters:
+# termin=20262 -> Jahr + Quartal (2: Somemr, 4: Winter)
+# Beruf=############ -> Beruf codes (old: 512001000000, new: 701701000000)
+# pm1=#&pm2=#&pm3=# -> Location IDs (pm) (ihk.json)
 
 import json
 import re
@@ -59,6 +63,7 @@ def read_json(path: str | Path = "ihk.json") -> Any:
     with path.open("r", encoding="utf-8") as f:
         return json.load(f)
 
+
 def write_file(data: Any, filename: str, overwrite: bool = False) -> Path:
     """
     Write data to a JSON file.
@@ -77,6 +82,7 @@ def write_file(data: Any, filename: str, overwrite: bool = False) -> Path:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
     return path
+
 
 def norm(s: str) -> str:
     if not s:
@@ -220,28 +226,25 @@ def getDataForYear(termin: str, beruf: str) -> List[Dict[str, Any]]:
                 "pm2": group[1]["id"] if group_len > 1 and group[1]["id"] else 999,
                 "pm3": group[2]["id"] if group_len > 2 and group[2]["id"] else 999,
             }
-            # print(search)
-            # res = [search["pm1"], search["pm2"], search["pm3"]]
 
             data = fetch_and_parse(search)
-            # print(data)
             results_by_pm = {r["pm"]: r for r in results}
             results_by_pm.update({d["pm"]: d for d in data})
             results[:] = list(results_by_pm.values())
 
-    # print(results)
     return results
+
 
 def fetch_base(termin: str, beruf: str) -> bool | None:
     try:
         search = {
-                    "termin": termin,
-                    "beruf": beruf,
-                    "pm1": 999,
-                    "pm2": 999,
-                    "pm3": 999,
-                }
-        data = fetch_html(search) 
+            "termin": termin,
+            "beruf": beruf,
+            "pm1": 999,
+            "pm2": 999,
+            "pm3": 999,
+        }
+        data = fetch_html(search)
         if not data:
             print("[WARN] No data returned for base request:", search)
             return False
@@ -260,14 +263,14 @@ if __name__ == "__main__":
     #     "pm2": "2",
     #     "pm3": "3",
     # }
-
     # data = fetch_and_parse(search)
     # print(json.dumps(data, ensure_ascii=False, indent=2))
+
     berufe = [701701000000, 512001000000]
 
     year_start = 2009
     year_end = 2025
-    
+
     results_all = {}
 
     for year in range(year_start, year_end + 1):
@@ -279,7 +282,5 @@ if __name__ == "__main__":
                     results_all[f"{termin}_{beruf}"] = data
                 else:
                     print(f"[INFO] No data for termin {termin}, beruf {beruf}")
-     
-    write_file(results_all, "ihk_all_data.json", overwrite=True)
 
-    # getDataForYear("20244", "701701000000")
+    write_file(results_all, "ihk_all_data.json", overwrite=True)

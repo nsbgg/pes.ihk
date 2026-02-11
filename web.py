@@ -4,7 +4,7 @@
 #   streamlit run web.py
 #
 # Expects:
-#   ihk_all_data.json       -> your big dict with keys like "20092_512001000000"
+#   ihk_all_data.json       -> big dict with keys like "20092_512001000000"
 #   ihk.json  -> [{"id": 1, "name": "..."}, ...]
 
 import json
